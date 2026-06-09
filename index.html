@@ -1,0 +1,1199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stop Writing Kubernetes Manifests by Hand — Build a Backstage Wizard for Your Platform Components</title>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Charter:ital,wght@0,400;0,700;1,400&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+  <!-- Syntax highlighting -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/yaml.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/bash.min.js"></script>
+
+  <!-- Mermaid diagrams -->
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #fff;
+      color: #242424;
+      font-family: 'Charter', Georgia, serif;
+      font-size: 20px;
+      line-height: 1.72;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── Layout ── */
+    .container {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 48px 24px 96px;
+    }
+
+    /* ── Header ── */
+    .post-header { margin-bottom: 40px; }
+
+    .post-title {
+      font-family: 'Inter', sans-serif;
+      font-size: 42px;
+      font-weight: 700;
+      line-height: 1.18;
+      letter-spacing: -0.5px;
+      color: #111;
+      margin-bottom: 20px;
+    }
+
+    .post-subtitle {
+      font-size: 22px;
+      line-height: 1.5;
+      color: #555;
+      font-style: italic;
+      border-left: 3px solid #1a8917;
+      padding-left: 20px;
+      margin-bottom: 32px;
+    }
+
+    .post-meta {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      color: #6b6b6b;
+      padding-bottom: 32px;
+      border-bottom: 1px solid #e8e8e8;
+    }
+
+    .author-avatar {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-weight: 600;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    .meta-text { line-height: 1.4; }
+    .meta-author { font-weight: 500; color: #242424; }
+
+    /* ── Tags ── */
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 40px;
+    }
+    .tag {
+      font-family: 'Inter', sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 4px 12px;
+      border-radius: 20px;
+      background: #f2f2f2;
+      color: #555;
+    }
+
+    /* ── Typography ── */
+    p { margin-bottom: 28px; }
+
+    h2 {
+      font-family: 'Inter', sans-serif;
+      font-size: 30px;
+      font-weight: 700;
+      line-height: 1.25;
+      color: #111;
+      margin: 56px 0 20px;
+      letter-spacing: -0.3px;
+    }
+
+    h3 {
+      font-family: 'Inter', sans-serif;
+      font-size: 22px;
+      font-weight: 600;
+      color: #111;
+      margin: 40px 0 16px;
+    }
+
+    h4 {
+      font-family: 'Inter', sans-serif;
+      font-size: 17px;
+      font-weight: 600;
+      color: #333;
+      margin: 32px 0 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    strong { font-weight: 700; }
+    em { font-style: italic; }
+
+    a { color: #1a8917; text-decoration: underline; }
+    a:hover { color: #0f5c0e; }
+
+    /* ── Divider ── */
+    hr {
+      border: none;
+      border-top: 1px solid #e8e8e8;
+      margin: 52px 0;
+    }
+
+    /* ── Blockquote / Callout ── */
+    blockquote {
+      border-left: 3px solid #1a8917;
+      margin: 32px 0;
+      padding: 4px 24px;
+      color: #555;
+      font-style: italic;
+    }
+
+    .callout {
+      background: #fef9e7;
+      border: 1px solid #f0c040;
+      border-left: 4px solid #f0c040;
+      border-radius: 6px;
+      padding: 16px 20px;
+      margin: 28px 0;
+      font-style: normal;
+      font-size: 17px;
+      color: #333;
+      font-family: 'Inter', sans-serif;
+    }
+
+    .callout strong { color: #b45309; }
+
+    .callout-info {
+      background: #eff6ff;
+      border-color: #3b82f6;
+      border-left-color: #3b82f6;
+    }
+
+    .callout-info strong { color: #1d4ed8; }
+
+    /* ── Code ── */
+    code {
+      font-family: 'JetBrains Mono', 'Fira Code', 'Courier New', monospace;
+      font-size: 0.82em;
+      background: #f2f2f2;
+      padding: 2px 6px;
+      border-radius: 4px;
+      color: #d14;
+    }
+
+    pre {
+      margin: 32px -4px;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+    }
+
+    pre code {
+      display: block;
+      padding: 24px 28px;
+      overflow-x: auto;
+      font-size: 14px;
+      line-height: 1.65;
+      background: #f8f8f8;
+      color: inherit;
+      border-radius: 0;
+    }
+
+    .code-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #e8e8e8;
+      padding: 8px 16px;
+      font-family: 'Inter', sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      color: #555;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .code-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+
+    /* ── Diagram container ── */
+    .diagram {
+      background: #fafafa;
+      border: 1px solid #e8e8e8;
+      border-radius: 8px;
+      padding: 32px 24px;
+      margin: 32px 0;
+      text-align: center;
+      overflow-x: auto;
+    }
+
+    .mermaid {
+      font-family: 'Inter', sans-serif !important;
+    }
+
+    /* ── Wizard mockup ── */
+    .wizard-mockup {
+      margin: 32px 0;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.12);
+      border: 1px solid #e0e0e0;
+    }
+
+    .wizard-bar {
+      background: #f5f5f5;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      border-bottom: 1px solid #e0e0e0;
+    }
+
+    .wdot { width: 12px; height: 12px; border-radius: 50%; }
+    .wdot.r { background: #ff5f56; }
+    .wdot.y { background: #ffbd2e; }
+    .wdot.g { background: #27c93f; }
+
+    .wizard-steps {
+      display: flex;
+      background: #fff;
+      border-bottom: 1px solid #e8e8e8;
+      padding: 0 24px;
+    }
+
+    .wizard-step-tab {
+      padding: 14px 0;
+      margin-right: 28px;
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      font-weight: 500;
+      color: #999;
+      border-bottom: 2px solid transparent;
+    }
+
+    .wizard-step-tab.active {
+      color: #1a8917;
+      border-bottom-color: #1a8917;
+    }
+
+    .wizard-body {
+      padding: 28px 24px;
+      background: #fff;
+    }
+
+    .wizard-field {
+      margin-bottom: 20px;
+    }
+
+    .wizard-label {
+      font-family: 'Inter', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      color: #333;
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .wizard-input {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1px solid #d0d0d0;
+      border-radius: 6px;
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      color: #333;
+      background: #fff;
+    }
+
+    .wizard-select {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      border: 1px solid #d0d0d0;
+      border-radius: 6px;
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      color: #333;
+    }
+
+    .wizard-collapsible {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 0;
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      font-weight: 500;
+      color: #555;
+      border-top: 1px solid #f0f0f0;
+      cursor: pointer;
+    }
+
+    .wizard-footer {
+      display: flex;
+      justify-content: flex-end;
+      padding: 16px 24px;
+      background: #fafafa;
+      border-top: 1px solid #e8e8e8;
+      gap: 12px;
+    }
+
+    .btn {
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      font-weight: 600;
+      padding: 10px 24px;
+      border-radius: 6px;
+      cursor: pointer;
+      border: none;
+    }
+
+    .btn-primary { background: #1a8917; color: #fff; }
+    .btn-secondary { background: #f0f0f0; color: #333; }
+
+    /* ── Binding highlight box ── */
+    .binding-box {
+      background: #111;
+      color: #f8f8f2;
+      border-radius: 10px;
+      padding: 28px 32px;
+      margin: 32px 0;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 15px;
+      line-height: 2;
+    }
+
+    .binding-box .title {
+      font-family: 'Inter', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: #6b7280;
+      margin-bottom: 16px;
+    }
+
+    .binding-box .key   { color: #93c5fd; }
+    .binding-box .value { color: #86efac; }
+    .binding-box .comment { color: #6b7280; font-size: 13px; }
+
+    /* ── Comparison table ── */
+    .comparison-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 32px 0;
+      font-family: 'Inter', sans-serif;
+      font-size: 15px;
+    }
+
+    .comparison-table th {
+      background: #111;
+      color: #fff;
+      padding: 14px 18px;
+      text-align: left;
+      font-weight: 600;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .comparison-table th:first-child { border-radius: 8px 0 0 0; }
+    .comparison-table th:last-child  { border-radius: 0 8px 0 0; }
+
+    .comparison-table td {
+      padding: 12px 18px;
+      border-bottom: 1px solid #f0f0f0;
+      color: #333;
+      vertical-align: top;
+    }
+
+    .comparison-table tr:hover td { background: #fafafa; }
+
+    .comparison-table td:first-child {
+      font-weight: 500;
+      color: #111;
+      white-space: nowrap;
+    }
+
+    .badge-yes {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #dcfce7;
+      color: #15803d;
+      padding: 2px 10px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .badge-no {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #fee2e2;
+      color: #b91c1c;
+      padding: 2px 10px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    /* ── Pull quote ── */
+    .pull-quote {
+      font-size: 26px;
+      line-height: 1.4;
+      color: #111;
+      border-left: 4px solid #1a8917;
+      padding: 8px 28px;
+      margin: 48px 0;
+      font-style: italic;
+    }
+
+    /* ── Section divider with number ── */
+    .section-number {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      background: #1a8917;
+      color: white;
+      border-radius: 50%;
+      font-family: 'Inter', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      margin-right: 12px;
+      vertical-align: middle;
+      flex-shrink: 0;
+    }
+
+    h3.numbered {
+      display: flex;
+      align-items: center;
+    }
+
+    /* ── Footer ── */
+    .post-footer {
+      margin-top: 72px;
+      padding-top: 40px;
+      border-top: 1px solid #e8e8e8;
+      font-family: 'Inter', sans-serif;
+      font-size: 15px;
+      color: #555;
+      text-align: center;
+    }
+
+    .post-footer a { color: #1a8917; }
+
+    /* ── Responsive ── */
+    @media (max-width: 600px) {
+      .post-title { font-size: 28px; }
+      body { font-size: 18px; }
+      pre { margin: 24px -8px; }
+      .binding-box { padding: 20px; font-size: 13px; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Header -->
+  <header class="post-header">
+    <h1 class="post-title">Stop Writing Kubernetes Manifests by Hand — Build a Backstage Wizard for Your Platform Components</h1>
+
+    <div class="post-subtitle">
+      How to create a custom Backstage scaffolder template that speaks OpenChoreo's language, walks developers through component creation step by step, and stays permanently linked to your platform's component type definitions.
+    </div>
+
+    <div class="post-meta">
+      <div class="author-avatar">K</div>
+      <div class="meta-text">
+        <div class="meta-author">Platform Engineering</div>
+        <div>8 min read · OpenChoreo · Backstage · Platform Engineering</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Tags -->
+  <div class="tags">
+    <span class="tag">Backstage</span>
+    <span class="tag">OpenChoreo</span>
+    <span class="tag">Platform Engineering</span>
+    <span class="tag">Kubernetes</span>
+    <span class="tag">Developer Experience</span>
+  </div>
+
+  <!-- Body -->
+
+  <p>Picture this: a developer on your team wants to spin up a new AI agent service. They open a ticket. You review it. You write a Kubernetes manifest. They wait. Three days later the component is running.</p>
+
+  <p>Now picture this instead: the developer opens your developer portal, clicks <strong>Create</strong>, fills in a four-field form, and their agent is running in production — with the right container image, the right resource limits, and the right observability traits — in under two minutes. No ticket. No waiting.</p>
+
+  <p>That's what OpenChoreo's <code>ClusterComponentType</code> (CCT) combined with a Backstage scaffolder template delivers. And in this post, I'll show you exactly how to build one from scratch.</p>
+
+  <hr />
+
+  <h2>What We're Building</h2>
+
+  <p>We're going to create a custom Backstage scaffolder template for an <strong>Agent Runtime</strong> component type — a service that always runs a fixed, pre-built container image. No source code to compile, no build pipeline to configure. Just fill in a few parameters and the platform handles the rest.</p>
+
+  <p>By the end of this post you'll have:</p>
+  <ul style="margin-bottom: 28px; padding-left: 28px; line-height: 2;">
+    <li>A fully working Backstage wizard that creates an Agent Runtime component</li>
+    <li>An understanding of exactly how templates and CCTs connect at runtime</li>
+    <li>A reusable pattern for any component type on your platform</li>
+  </ul>
+
+  <hr />
+
+  <h2>A Quick Primer: CCTs and Auto-generated Templates</h2>
+
+  <p>Before we write a single line of YAML, let's understand what OpenChoreo gives you for free.</p>
+
+  <p>When you define a <code>ClusterComponentType</code> in your cluster, OpenChoreo's Backstage backend watches for it, fetches its schema, and automatically generates a <code>Template</code> entity. That template becomes a wizard in your developer portal — no authoring required.</p>
+
+  <div class="diagram">
+    <div class="mermaid">
+flowchart LR
+    A["kubectl apply CCT"] --> B["OpenChoreo API"]
+    B -->|"webhook event"| C["Backstage Backend"]
+    C -->|"CtdToTemplateConverter"| D["Template Entity\nin catalog.sqlite"]
+    D -->|"rendered on /create"| E["Developer Wizard"]
+
+    style A fill:#111,color:#fff,stroke:#111
+    style B fill:#1a8917,color:#fff,stroke:#1a8917
+    style C fill:#1a8917,color:#fff,stroke:#1a8917
+    style D fill:#3b82f6,color:#fff,stroke:#3b82f6
+    style E fill:#8b5cf6,color:#fff,stroke:#8b5cf6
+    </div>
+  </div>
+
+  <p>This is powerful. The wizard stays in sync with your CCT definition automatically. Change a field in the CCT schema? The wizard reflects it on the next sync. Add a new allowed trait? It appears in the form immediately.</p>
+
+  <div class="pull-quote">So why would you ever write a custom template?</div>
+
+  <p>The auto-generated template does one thing: creates a single component. The moment you need anything more — creating a namespace and a project <em>before</em> the component, pre-populating fields based on team context, sending notifications after — you need a custom template.</p>
+
+  <hr />
+
+  <h2>The Agent Runtime CCT</h2>
+
+  <p>Here's the CCT we're working with. A single annotation — <code>scaffolder.openchoreo.dev/skip-template: "true"</code> — tells the catalog sync to skip auto-generating a Backstage template for this CCT. The custom template you author takes full ownership. Without this annotation, both templates would appear on the Create page simultaneously.</p>
+
+  <div>
+    <div class="code-label">
+      <span class="code-dot wdot r"></span>
+      <span class="code-dot wdot y"></span>
+      <span class="code-dot wdot g"></span>
+      agent-runtime-cct.yaml
+    </div>
+    <pre><code class="language-yaml">apiVersion: openchoreo.dev/v1alpha1
+kind: ClusterComponentType
+metadata:
+  name: agent-runtime
+  annotations:
+    openchoreo.dev/description: "Agent runtime — always deploys a fixed pre-built image"
+    scaffolder.openchoreo.dev/skip-template: "true"   # ← hand control to a custom template
+spec:
+  workloadType: deployment
+  allowedWorkflows: []
+  allowedTraits:
+    - kind: ClusterTrait
+      name: observability-alert-rule
+  parameters:
+    openAPIV3Schema:
+      type: object
+      required: [agent_name]
+      properties:
+        agent_name:
+          type: string
+          title: Agent Name
+          description: Unique identifier for this agent instance
+        agent_api_key:
+          type: string
+          title: Agent API Key
+        log_level:
+          type: string
+          enum: [debug, info, warn, error]
+          default: info
+        max_concurrent_tasks:
+          type: integer
+          default: 10</code></pre>
+  </div>
+
+  <p>Without the <code>skip-template</code> annotation, Backstage would auto-generate a template for this CCT and produce a wizard like this:</p>
+
+  <!-- Wizard mockup -->
+  <div class="wizard-mockup">
+    <div class="wizard-bar">
+      <span class="wdot r"></span>
+      <span class="wdot y"></span>
+      <span class="wdot g"></span>
+    </div>
+    <div class="wizard-steps">
+      <div class="wizard-step-tab active">1. Component Metadata</div>
+      <div class="wizard-step-tab">2. Agent Runtime Details</div>
+      <div class="wizard-step-tab" style="color:#ccc;">3. Review</div>
+    </div>
+    <div class="wizard-body">
+      <div class="wizard-field">
+        <span class="wizard-label">Project &amp; Namespace <span style="color:#e11">*</span></span>
+        <div class="wizard-select">
+          <span style="color:#999;">Select a project...</span>
+          <span>▾</span>
+        </div>
+      </div>
+      <div class="wizard-field">
+        <span class="wizard-label">Component Name <span style="color:#e11">*</span></span>
+        <input class="wizard-input" type="text" value="my-agent-001" readonly />
+      </div>
+      <div class="wizard-field">
+        <span class="wizard-label">Display Name</span>
+        <input class="wizard-input" type="text" value="My First Agent" readonly />
+      </div>
+      <div class="wizard-field">
+        <span class="wizard-label">Description</span>
+        <input class="wizard-input" type="text" value="Handles customer support queries..." readonly />
+      </div>
+    </div>
+    <div class="wizard-footer">
+      <button class="btn btn-secondary">Cancel</button>
+      <button class="btn btn-primary">Next →</button>
+    </div>
+  </div>
+
+  <p>With <code>skip-template: "true"</code> on the CCT, this wizard never appears. Developers see only the experience you design.</p>
+
+  <hr />
+
+  <h2>The Secret Behind the Binding</h2>
+
+  <p>Here's the thing most people miss: a custom Backstage template has <strong>no catalog-level relationship</strong> with a CCT. There's no <code>spec.cctRef</code> or <code>relatesTo</code> field. When you inspect the catalog database, the custom template has no relation edge pointing to the <code>clustercomponenttype</code> entity.</p>
+
+  <p>The entire binding lives in three plain strings inside the action step:</p>
+
+  <div class="binding-box">
+    <div class="title">The CCT Binding — three fields, that's it</div>
+    <div><span class="key">componentType</span>:               <span class="value">"agent-runtime"</span>        <span class="comment">← CCT metadata.name</span></div>
+    <div><span class="key">component_type_kind</span>:         <span class="value">"ClusterComponentType"</span> <span class="comment">← or "ComponentType"</span></div>
+    <div><span class="key">component_type_workload_type</span>: <span class="value">"deployment"</span>           <span class="comment">← CCT spec.workloadType</span></div>
+  </div>
+
+  <p>These are passed directly to the OpenChoreo REST API when the user hits <strong>Create</strong>. The platform looks up the CCT by those values and creates the component with the correct type reference.</p>
+
+  <p>You can read the values you need directly from your cluster:</p>
+
+  <div>
+    <div class="code-label">
+      <span class="code-dot wdot r"></span>
+      <span class="code-dot wdot y"></span>
+      <span class="code-dot wdot g"></span>
+      bash
+    </div>
+    <pre><code class="language-bash">kubectl get clustercomponenttype agent-runtime \
+  -o jsonpath='name={.metadata.name} workloadType={.spec.workloadType}'
+
+# name=agent-runtime workloadType=deployment</code></pre>
+  </div>
+
+  <p>That's your binding. Now let's build the template.</p>
+
+  <hr />
+
+  <h2>Building the Template, Piece by Piece</h2>
+
+  <h3 class="numbered"><span class="section-number">1</span> The Header — Identity and Auth</h3>
+
+  <div>
+    <div class="code-label">
+      <span class="code-dot wdot r"></span>
+      <span class="code-dot wdot y"></span>
+      <span class="code-dot wdot g"></span>
+      template.yaml
+    </div>
+    <pre><code class="language-yaml">apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: create-agent-runtime
+  title: Agent Runtime
+  description: "Agent runtime — always deploys a fixed pre-built image"
+spec:
+  owner: openchoreo-users
+  type: Component
+  EXPERIMENTAL_formDecorators:
+    - id: openchoreo:inject-user-token</code></pre>
+  </div>
+
+  <div class="callout">
+    <strong>⚠️ Don't skip <code>EXPERIMENTAL_formDecorators</code>.</strong> This injects the signed-in user's OpenChoreo IDP token into the scaffolder action as a secret. Without it, every creation attempt fails with:<br /><br />
+    <code>"User authentication token not available. Ensure you are logged in."</code>
+  </div>
+
+  <h3 class="numbered"><span class="section-number">2</span> Step 1 — Component Metadata</h3>
+
+  <p>Every component creation template starts here. Notice the custom field extensions: <code>ProjectNamespaceField</code> renders a smart cascading picker (namespace → project), and <code>ComponentNamePicker</code> enforces Kubernetes naming rules with live duplicate detection.</p>
+
+  <div>
+    <div class="code-label">
+      <span class="code-dot wdot r"></span>
+      <span class="code-dot wdot y"></span>
+      <span class="code-dot wdot g"></span>
+      template.yaml — Step 1
+    </div>
+    <pre><code class="language-yaml">  parameters:
+    - title: Component Metadata
+      required: [project_namespace, component_name]
+      properties:
+
+        project_namespace:
+          title: Project & Namespace
+          type: object
+          ui:field: ProjectNamespaceField        # ← smart cascading picker
+          ui:options:
+            defaultNamespace: ""
+          properties:
+            project_name:   { type: string }
+            namespace_name: { type: string }
+          required: [project_name, namespace_name]
+
+        component_name:
+          title: Component Name
+          type: string
+          description: Unique name for your component
+          ui:field: ComponentNamePicker          # ← k8s name validation + duplicate check
+
+        displayName:
+          title: Display Name
+          type: string
+
+        description:
+          title: Description
+          type: string</code></pre>
+  </div>
+
+  <h3 class="numbered"><span class="section-number">3</span> Step 2 — CCT Parameters</h3>
+
+  <p>This is where the CCT's parameter schema surfaces in the wizard. The <code>WorkloadDetailsField</code> extension accepts the CCT's <code>spec.parameters.openAPIV3Schema</code> via <code>ctdSchema</code> and renders those fields alongside standard workload configuration — env vars, file mounts, endpoints, and traits.</p>
+
+  <div>
+    <div class="code-label">
+      <span class="code-dot wdot r"></span>
+      <span class="code-dot wdot y"></span>
+      <span class="code-dot wdot g"></span>
+      template.yaml — Step 2
+    </div>
+    <pre><code class="language-yaml">    - title: Agent Runtime Details
+      properties:
+        workloadDetails:
+          type: object
+          ui:field: WorkloadDetailsField
+          ui:options:
+            workloadType: deployment
+            ctdDisplayName: Agent Runtime
+
+            # Paste spec.parameters.openAPIV3Schema from your CCT here
+            ctdSchema:
+              type: object
+              required: [agent_name]
+              properties:
+                agent_name:
+                  type: string
+                  title: Agent Name
+                  description: Unique identifier for this agent instance
+                agent_api_key:
+                  type: string
+                  title: Agent API Key
+                  description: API key passed to the agent runtime at startup
+                log_level:
+                  type: string
+                  title: Log Level
+                  enum: [debug, info, warn, error]
+                  default: info
+                max_concurrent_tasks:
+                  type: integer
+                  title: Max Concurrent Tasks
+                  default: 10
+
+            # Mirrors spec.allowedTraits from your CCT
+            allowedTraits:
+              - kind: ClusterTrait
+                name: observability-alert-rule</code></pre>
+  </div>
+
+  <div class="callout callout-info">
+    <strong>ℹ️ Note on schema drift.</strong> <code>ctdSchema</code> is a static copy of your CCT's parameter schema. Unlike the auto-generated template — which re-reads the live CCT on every catalog sync — this value is frozen in your YAML. If you add new fields to the CCT later, update this copy manually.
+  </div>
+
+  <h3 class="numbered"><span class="section-number">4</span> The Action Step — Where the Binding Happens</h3>
+
+  <div>
+    <div class="code-label">
+      <span class="code-dot wdot r"></span>
+      <span class="code-dot wdot y"></span>
+      <span class="code-dot wdot g"></span>
+      template.yaml — Steps
+    </div>
+    <pre><code class="language-yaml">  steps:
+    - id: create-component
+      name: Create OpenChoreo Component
+      action: openchoreo:component:create
+      input:
+        # From the wizard
+        namespaceName:   ${{ parameters.project_namespace.namespace_name }}
+        projectName:     ${{ parameters.project_namespace.project_name }}
+        componentName:   ${{ parameters.component_name }}
+        displayName:     ${{ parameters.displayName }}
+        description:     ${{ parameters.description }}
+        workloadDetails: ${{ parameters.workloadDetails }}
+
+        # ── CCT Binding ─────────────────────────────────────────────────
+        componentType:               "agent-runtime"
+        component_type_kind:         "ClusterComponentType"
+        component_type_workload_type: "deployment"
+
+        # ── Deployment — owned entirely by this template ───────────────
+        # The CCT uses skip-template: "true" so no template is generated
+        # automatically. This custom template specifies deployment details
+        # directly — no annotations needed on the CCT.
+        deploymentSource: "deploy-from-image"
+        containerImage:   "alpine/openclaw:2026.5.16-beta.4"</code></pre>
+  </div>
+
+  <h3 class="numbered"><span class="section-number">5</span> Output — Closing the Loop</h3>
+
+  <div>
+    <div class="code-label">
+      <span class="code-dot wdot r"></span>
+      <span class="code-dot wdot y"></span>
+      <span class="code-dot wdot g"></span>
+      template.yaml — Output
+    </div>
+    <pre><code class="language-yaml">  output:
+    links:
+      - title: View Component
+        icon: catalog
+        entityRef: "component:${{ steps['create-component'].output.namespaceName }}/${{ steps['create-component'].output.componentName }}"</code></pre>
+  </div>
+
+  <hr />
+
+  <h2>The Full Template</h2>
+
+  <p>Here it is in one block, ready to save and deploy:</p>
+
+  <div>
+    <div class="code-label">
+      <span class="code-dot wdot r"></span>
+      <span class="code-dot wdot y"></span>
+      <span class="code-dot wdot g"></span>
+      templates/create-agent-runtime/template.yaml
+    </div>
+    <pre><code class="language-yaml">apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: create-agent-runtime
+  title: Agent Runtime
+  description: "Agent runtime — always deploys a fixed pre-built image"
+spec:
+  owner: openchoreo-users
+  type: Component
+  EXPERIMENTAL_formDecorators:
+    - id: openchoreo:inject-user-token
+
+  parameters:
+    - title: Component Metadata
+      required: [project_namespace, component_name]
+      properties:
+        project_namespace:
+          title: Project & Namespace
+          type: object
+          ui:field: ProjectNamespaceField
+          ui:options:
+            defaultNamespace: ""
+          properties:
+            project_name:   { type: string }
+            namespace_name: { type: string }
+          required: [project_name, namespace_name]
+        component_name:
+          title: Component Name
+          type: string
+          ui:field: ComponentNamePicker
+        displayName:
+          title: Display Name
+          type: string
+        description:
+          title: Description
+          type: string
+
+    - title: Agent Runtime Details
+      properties:
+        workloadDetails:
+          type: object
+          ui:field: WorkloadDetailsField
+          ui:options:
+            workloadType: deployment
+            ctdDisplayName: Agent Runtime
+            ctdSchema:
+              type: object
+              required: [agent_name]
+              properties:
+                agent_name:
+                  type: string
+                  title: Agent Name
+                  description: Unique identifier for this agent instance
+                agent_api_key:
+                  type: string
+                  title: Agent API Key
+                  description: API key passed to the agent runtime at startup
+                log_level:
+                  type: string
+                  title: Log Level
+                  enum: [debug, info, warn, error]
+                  default: info
+                max_concurrent_tasks:
+                  type: integer
+                  title: Max Concurrent Tasks
+                  default: 10
+            allowedTraits:
+              - kind: ClusterTrait
+                name: observability-alert-rule
+
+  steps:
+    - id: create-component
+      name: Create OpenChoreo Component
+      action: openchoreo:component:create
+      input:
+        namespaceName:               ${{ parameters.project_namespace.namespace_name }}
+        projectName:                 ${{ parameters.project_namespace.project_name }}
+        componentName:               ${{ parameters.component_name }}
+        displayName:                 ${{ parameters.displayName }}
+        description:                 ${{ parameters.description }}
+        workloadDetails:             ${{ parameters.workloadDetails }}
+        componentType:               "agent-runtime"
+        component_type_kind:         "ClusterComponentType"
+        component_type_workload_type: "deployment"
+        deploymentSource:            "deploy-from-image"
+        containerImage:              "alpine/openclaw:2026.5.16-beta.4"
+
+  output:
+    links:
+      - title: View Component
+        icon: catalog
+        entityRef: "component:${{ steps['create-component'].output.namespaceName }}/${{ steps['create-component'].output.componentName }}"</code></pre>
+  </div>
+
+  <hr />
+
+  <h2>Registering the Template</h2>
+
+  <p>Save the file and tell Backstage where to find it. There are two ways.</p>
+
+  <h3>Option A: app-config (version-controlled)</h3>
+  <p>Add it to <code>app-config.production.yaml</code> for your deployed instance:</p>
+
+  <div>
+    <div class="code-label">
+      <span class="code-dot wdot r"></span>
+      <span class="code-dot wdot y"></span>
+      <span class="code-dot wdot g"></span>
+      app-config.production.yaml
+    </div>
+    <pre><code class="language-yaml">catalog:
+  locations:
+    - type: file
+      target: /app/templates/create-agent-runtime/template.yaml
+      rules:
+        - allow: [Template]</code></pre>
+  </div>
+
+  <h3>Option B: Catalog Import UI (one-off)</h3>
+  <p>Navigate to <strong>Create → Register Existing Component</strong>, paste the GitHub URL to your template file, and submit. Backstage polls the URL and imports the template immediately — no config change or restart needed.</p>
+
+  <div class="callout callout-info">
+    <strong>ℹ️ Only your custom template appears.</strong> Because the CCT carries <code>scaffolder.openchoreo.dev/skip-template: "true"</code>, Backstage skips auto-generating <code>template-agent-runtime</code> during catalog sync. Your <code>create-agent-runtime</code> is the only template on the Create page — developers get exactly the experience you designed, nothing more.
+  </div>
+
+  <hr />
+
+  <h2>The Part Where It Gets Really Interesting</h2>
+
+  <p>Everything above reproduces what the auto-generated template already does. The real value of a custom template is what you can build <em>around</em> the component creation.</p>
+
+  <h3>Chaining Actions: Full Team Onboarding in One Wizard</h3>
+
+  <p>Instead of asking developers to create a namespace, then a project, then a component — one at a time across three different wizards — collapse the whole flow into a single template:</p>
+
+  <div>
+    <div class="code-label">
+      <span class="code-dot wdot r"></span>
+      <span class="code-dot wdot y"></span>
+      <span class="code-dot wdot g"></span>
+      template.yaml — chained actions
+    </div>
+    <pre><code class="language-yaml">  steps:
+    - id: create-namespace
+      name: Create Namespace
+      action: openchoreo:namespace:create
+      input:
+        namespaceName: ${{ parameters.team_name }}
+        displayName:   ${{ parameters.team_display_name }}
+
+    - id: create-project
+      name: Create Project
+      action: openchoreo:project:create
+      input:
+        namespaceName:      ${{ steps['create-namespace'].output.namespaceName }}
+        projectName:        ${{ parameters.project_name }}
+        deploymentPipeline: ${{ parameters.deployment_pipeline }}
+
+    - id: create-agent
+      name: Create Agent Runtime Component
+      action: openchoreo:component:create
+      input:
+        namespaceName:               ${{ steps['create-namespace'].output.namespaceName }}
+        projectName:                 ${{ steps['create-project'].output.projectName }}
+        componentName:               ${{ parameters.agent_name }}
+        componentType:               "agent-runtime"
+        component_type_kind:         "ClusterComponentType"
+        component_type_workload_type: "deployment"
+        deploymentSource:            "deploy-from-image"
+        containerImage:              "alpine/openclaw:2026.5.16-beta.4"</code></pre>
+  </div>
+
+  <p>The data flows like this — each step's output feeds the next:</p>
+
+  <div class="diagram">
+    <div class="mermaid">
+flowchart TD
+    W["🧙 Wizard Input"] --> S1["openchoreo:namespace:create"]
+    S1 -->|"output.namespaceName"| S2["openchoreo:project:create"]
+    S2 -->|"output.projectName"| S3["openchoreo:component:create"]
+    S3 --> R["✅ Component Running"]
+
+    style W fill:#8b5cf6,color:#fff,stroke:#8b5cf6
+    style S1 fill:#1a8917,color:#fff,stroke:#1a8917
+    style S2 fill:#1a8917,color:#fff,stroke:#1a8917
+    style S3 fill:#1a8917,color:#fff,stroke:#1a8917
+    style R fill:#111,color:#fff,stroke:#111
+    </div>
+  </div>
+
+  <p>One form. Three API calls. Zero waiting.</p>
+
+  <hr />
+
+  <h2>Auto-generated vs. Custom: Know When to Use Each</h2>
+
+  <p>Both approaches produce the same result — a component created in OpenChoreo. The difference is maintenance, flexibility, and who owns the experience.</p>
+
+  <table class="comparison-table">
+    <thead>
+      <tr>
+        <th>Capability</th>
+        <th>Auto-generated</th>
+        <th>Custom Template</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>CCT schema changes reflected</td>
+        <td><span class="badge-yes">✓ Auto-synced</span></td>
+        <td><span class="badge-no">✗ Manual update</span></td>
+      </tr>
+      <tr>
+        <td>Multi-action workflows</td>
+        <td><span class="badge-no">✗ Not supported</span></td>
+        <td><span class="badge-yes">✓ Full support</span></td>
+      </tr>
+      <tr>
+        <td>Team-specific defaults</td>
+        <td><span class="badge-no">✗ Not possible</span></td>
+        <td><span class="badge-yes">✓ Full support</span></td>
+      </tr>
+      <tr>
+        <td>Custom wizard steps &amp; UX</td>
+        <td><span class="badge-no">✗ Fixed layout</span></td>
+        <td><span class="badge-yes">✓ Fully customisable</span></td>
+      </tr>
+      <tr>
+        <td>Maintenance overhead</td>
+        <td><span class="badge-yes">✓ Zero</span></td>
+        <td><span class="badge-no">✗ Ongoing</span></td>
+      </tr>
+      <tr>
+        <td>Suppress auto-generated template</td>
+        <td>N/A</td>
+        <td><code>skip-template: "true"</code> on CCT</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p><strong>Keep the auto-generated template</strong> when you want a zero-maintenance wizard that stays in sync with your CCT definition — no extra files, no drift to manage.</p>
+
+  <p><strong>Go custom</strong> when you need workflows that go beyond creating a single component, when a specific team needs a tailored experience, or when you want to take full control of the wizard UX. Add <code>scaffolder.openchoreo.dev/skip-template: "true"</code> to the CCT and the auto-generated template is suppressed — developers see only what you built.</p>
+
+  <p>Either way, the three binding fields in the action input are all that matter to OpenChoreo — not which template the developer used to get there.</p>
+
+  <hr />
+
+  <h2>Wrapping Up</h2>
+
+  <p>The auto-generated template is a great default. But the moment your platform grows beyond simple component creation — when teams need onboarding flows, when you want to pre-configure observability at creation time, when you need to set defaults that developers shouldn't have to think about — a custom template is the right tool.</p>
+
+  <p>The binding is simpler than it looks: three string fields in the action step, and everything else is yours to design. When you're ready to go fully custom, one annotation on the CCT — <code>scaffolder.openchoreo.dev/skip-template: "true"</code> — hands complete ownership to your template. No duplicate entries on the Create page, no confusion about which wizard to use.</p>
+
+  <blockquote>
+    If you're building on OpenChoreo, the full list of available scaffolder actions is in the <a href="https://openchoreo.dev/docs/platform-engineer-guide/backstage-scaffolder-templates/">platform engineer guide</a>. Each action maps to an OpenChoreo API call, and they all compose — so the onboarding flow you're imagining is probably closer to reality than you think.
+  </blockquote>
+
+  <!-- Footer -->
+  <div class="post-footer">
+    <p>Have questions about CCTs, custom wizards, or Backstage extensions in OpenChoreo?<br />
+    Drop a comment below or open a discussion on <a href="https://github.com/openchoreo/openchoreo">GitHub</a>.</p>
+  </div>
+
+</div>
+
+<script>
+  // Init Mermaid
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: 'base',
+    themeVariables: {
+      primaryColor: '#1a8917',
+      primaryTextColor: '#fff',
+      primaryBorderColor: '#1a8917',
+      lineColor: '#555',
+      secondaryColor: '#f0f0f0',
+      tertiaryColor: '#fafafa',
+      fontFamily: 'Inter, sans-serif',
+      fontSize: '14px',
+    },
+    flowchart: { curve: 'basis', padding: 20 },
+  });
+
+  // Init highlight.js
+  document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('pre code').forEach(block => {
+      hljs.highlightElement(block);
+    });
+  });
+</script>
+
+</body>
+</html>
